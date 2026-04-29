@@ -313,8 +313,15 @@ function addActivity(title, payload, kind = "success") {
   state.activity = state.activity.slice(0, 14);
 }
 
+let noticeTimeout = null;
+
 function setNotice(message, kind = "success") {
   state.notice = { message, kind };
+  if (noticeTimeout) clearTimeout(noticeTimeout);
+  noticeTimeout = setTimeout(() => {
+    state.notice = null;
+    render();
+  }, 4000);
 }
 
 function clearNotice() {
@@ -344,7 +351,6 @@ async function handleLogin(formData) {
     loggedInAt: new Date().toISOString(),
   };
   saveSession(state.session);
-  addActivity("Authenticated platform session", payload);
   setNotice(`Logged in as ${email} (${payload.role}).`);
   await hydrateOperationsData();
   render();
@@ -357,7 +363,6 @@ function handleLogout() {
   state.lastResponse = null;
   state.selectedConversationId = "";
   saveSession(null);
-  addActivity("Cleared platform session", { session: "removed" });
   setNotice("Signed out from the operations console.");
   render();
 }
@@ -493,7 +498,7 @@ async function sendCustomerMessage(formData) {
   state.customerTimeline = state.customerTimeline.slice(-30);
   
   setNotice(
-    `Reporter ${payload.customer_id} sent a ${payload.channel} emergency message. Memory used: ${result.result.memory_messages_used}.`,
+    `Reporter ${payload.customer_id} sent a ${payload.channel} emergency message.`
   );
   addActivity("Customer simulator message processed", result);
   saveCustomerState();
@@ -932,7 +937,6 @@ function renderOperationsView() {
       <div class="token-panel">
         <strong>Responder Session</strong>
         <p>${state.session?.email || "Not authenticated"}</p>
-        <p>${summarizeToken(state.session?.token)}</p>
         <p>Role: ${role}</p>
         ${state.session?.token ? '<button class="button ghost" type="button" data-role="logout" style="margin-top: 12px;">Sign Out</button>' : ''}
       </div>

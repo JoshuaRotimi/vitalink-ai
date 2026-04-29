@@ -1,6 +1,7 @@
 import ast
 import json
 from contextlib import contextmanager
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import psycopg2
 import psycopg2.extras
 import psycopg2.extensions
@@ -28,7 +29,7 @@ def utc_now_iso() -> str:
 
 class PostgresRepository:
     def __init__(self, db_url: str | None = None) -> None:
-        self.db_url = db_url or settings.postgres_db_url
+        self.db_url = self._normalize_db_url(db_url or settings.postgres_db_url)
         if not self.db_url:
             raise ValueError("postgres_db_url is not configured.")
         self._lock = Lock()
@@ -36,6 +37,30 @@ class PostgresRepository:
             minconn=1,
             maxconn=10,
             dsn=self.db_url,
+        )
+
+    @staticmethod
+    def _normalize_db_url(db_url: str) -> str:
+        if not db_url:
+            return db_url
+
+        parsed = urlsplit(db_url)
+        if not parsed.hostname or not parsed.hostname.endswith("render.com"):
+            return db_url
+
+        query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+        if "sslmode" in query:
+            return db_url
+
+        query["sslmode"] = "require"
+        return urlunsplit(
+            (
+                parsed.scheme,
+                parsed.netloc,
+                parsed.path,
+                urlencode(query),
+                parsed.fragment,
+            )
         )
 
     @contextmanager
@@ -50,10 +75,10 @@ class PostgresRepository:
         finally:
             if conn.closed:
                 self._pool.putconn(conn, close=True)
-                return
-            if conn.info.transaction_status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
-                conn.rollback()
-            self._pool.putconn(conn)
+            else:
+                if conn.info.transaction_status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
+                    conn.rollback()
+                self._pool.putconn(conn)
 
     @staticmethod
     def _encode_json(payload: dict) -> str:
