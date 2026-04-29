@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title }}</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --panel: #121a2b;
+        --panel-border: #243047;
+        --text: #e8edf7;
+        --muted: #95a2ba;
+        --accent: #29b6f6;
+        --success: #00c389;
+        --warning: #ffb020;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--panel-border);
+        padding: 24px;
+      }
+
+      .sidebar h1 {
+        font-size: 18px;
+        margin: 0 0 24px;
+      }
+
+      .nav {
+        display: grid;
+        gap: 12px;
+      }
+
+      .nav a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .content {
+        padding: 24px;
+      }
+
+      .headline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+
+      .headline h2 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 18px;
+      }
+
+      .metric-label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .metric-value {
+        font-size: 30px;
+        margin-top: 10px;
+      }
+
+      .metric-good {
+        color: var(--success);
+      }
+
+      .metric-warn {
+        color: var(--warning);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .list-item {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--panel-border);
+        padding-bottom: 10px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid var(--panel-border);
+        }
+
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <h1>VitalLink</h1>
+        <nav class="nav">
+          <a href="#">Overview</a>
+          <a href="#">Incidents</a>
+          <a href="#">Voice</a>
+          <a href="#">SMS</a>
+          <a href="#">WhatsApp</a>
+          <a href="#">Web Chat</a>
+          <a href="#">Users</a>
+          <a href="#">Audit</a>
+        </nav>
+      </aside>
+      <main class="content">
+        <div class="headline">
+          <div>
+            <h2>Emergency Response Overview</h2>
+            <div class="subtitle">Operational visibility across AI-assisted emergency reporting channels</div>
+          </div>
+        </div>
+
+        <section class="grid">
+          <div class="panel">
+            <div class="metric-label">Total Incident Threads</div>
+            <div id="total-conversations" class="metric-value">0</div>
+          </div>
+          <div class="panel">
+            <div class="metric-label">Active Emergency Threads</div>
+            <div id="active-conversations" class="metric-value metric-good">0</div>
+          </div>
+          <div class="panel">
+            <div class="metric-label">Critical Escalations</div>
+            <div id="escalations" class="metric-value metric-warn">0</div>
+          </div>
+          <div class="panel">
+            <div class="metric-label">Emergency Messages Today</div>
+            <div id="messages-today" class="metric-value">0</div>
+          </div>
+        </section>
+
+        <section class="row">
+          <div class="panel">
+            <h3>Channel Mix</h3>
+            <div id="channel-breakdown" class="list"></div>
+          </div>
+          <div class="panel">
+            <h3>VitalLink Capabilities</h3>
+            <div class="list">
+              <div class="list-item"><span>Emergency understanding</span><span>Enabled</span></div>
+              <div class="list-item"><span>First aid guidance</span><span>Ready</span></div>
+              <div class="list-item"><span>Cross-channel continuity</span><span>Tracked</span></div>
+              <div class="list-item"><span>Alerts and recommendations</span><span>Configured</span></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      async function loadSummary() {
+        const response = await fetch("/api/dashboard/summary", {
+          headers: {
+            Authorization: "Bearer replace-with-real-token"
+          }
+        });
+
+        if (!response.ok) {
+          document.getElementById("channel-breakdown").innerHTML =
+            '<div class="list-item"><span>Connect a valid responder token to load live emergency analytics</span><span>locked</span></div>';
+          return;
+        }
+
+        const data = await response.json();
+        document.getElementById("total-conversations").textContent = data.total_conversations;
+        document.getElementById("active-conversations").textContent = data.active_conversations;
+        document.getElementById("escalations").textContent = data.escalations;
+        document.getElementById("messages-today").textContent = data.messages_today;
+
+        const breakdown = document.getElementById("channel-breakdown");
+        breakdown.innerHTML = "";
+        Object.entries(data.channel_breakdown).forEach(([channel, count]) => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `<span>${channel}</span><span>${count}</span>`;
+          breakdown.appendChild(row);
+        });
+      }
+
+      loadSummary();
+    </script>
+  </body>
+</html>
